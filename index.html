@@ -583,75 +583,46 @@
         const ac = ensureAudio();
         if (!ac) return;
         const now = ac.currentTime;
-        const pitchBoost = 1 + Math.min(combo - 1, 6) * 0.06;
 
-        // 1. Sharp katana air whoosh
-        const bufferSize = Math.floor(ac.sampleRate * 0.16);
+        // Crisp katana swish noise
+        const bufferSize = ac.sampleRate * 0.14;
         const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) {
-          const env = Math.sin(Math.min(1, i / (bufferSize * 0.12)) * (Math.PI / 2)) *
-                      Math.exp(-i / (bufferSize * 0.34));
-          data[i] = (Math.random() * 2 - 1) * env;
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
         }
         const noise = ac.createBufferSource();
         noise.buffer = buffer;
 
         const filter = ac.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.Q.setValueAtTime(2.6, now);
-        filter.frequency.setValueAtTime(4200, now);
-        filter.frequency.exponentialRampToValueAtTime(260, now + 0.15);
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(320, now + 0.14);
 
         const noiseGain = ac.createGain();
-        noiseGain.gain.setValueAtTime(0.45, now);
-        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        noiseGain.gain.setValueAtTime(0.28, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
 
         noise.connect(filter);
         filter.connect(noiseGain);
         noiseGain.connect(ac.destination);
         noise.start(now);
 
-        // 2. Metallic steel "shing" flash overtones
-        const partials = [
-          { freq: 2680, type: 'triangle', vol: 0.16, dur: 0.28 },
-          { freq: 4020, type: 'sine',     vol: 0.13, dur: 0.24 },
-          { freq: 5890, type: 'sine',     vol: 0.09, dur: 0.19 }
-        ];
+        // Dopamine chime pitched up by combo
+        const osc = ac.createOscillator();
+        const chimeGain = ac.createGain();
+        const baseFreq = 440 * Math.pow(1.12246, Math.min(combo - 1, 8));
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.18);
 
-        partials.forEach(p => {
-          const osc = ac.createOscillator();
-          const gain = ac.createGain();
-          const targetFreq = p.freq * pitchBoost;
+        chimeGain.gain.setValueAtTime(0.22, now);
+        chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
 
-          osc.type = p.type;
-          osc.frequency.setValueAtTime(targetFreq * 1.15, now);
-          osc.frequency.exponentialRampToValueAtTime(targetFreq, now + 0.035);
-
-          gain.gain.setValueAtTime(0.001, now);
-          gain.gain.linearRampToValueAtTime(p.vol, now + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0008, now + p.dur);
-
-          osc.connect(gain);
-          gain.connect(ac.destination);
-          osc.start(now);
-          osc.stop(now + p.dur + 0.01);
-        });
-
-        // 3. Crisp blade impact thump
-        const impactOsc = ac.createOscillator();
-        const impactGain = ac.createGain();
-        impactOsc.type = 'sine';
-        impactOsc.frequency.setValueAtTime(190, now);
-        impactOsc.frequency.exponentialRampToValueAtTime(55, now + 0.055);
-
-        impactGain.gain.setValueAtTime(0.24, now);
-        impactGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-
-        impactOsc.connect(impactGain);
-        impactGain.connect(ac.destination);
-        impactOsc.start(now);
-        impactOsc.stop(now + 0.065);
+        osc.connect(chimeGain);
+        chimeGain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
       }
       function playTossSound() {
         const ac = ensureAudio();
